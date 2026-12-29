@@ -1,0 +1,18 @@
+models:
+  -
+    type: main
+    engine: bedrock
+    model: apac.amazon.nova-lite-v1:0
+    parameters:
+      region_name: ap-south-1
+
+rails:
+  input:
+    flows:
+      - regex input check
+      - smalltalk check
+      - bedrock input check
+
+  output:
+    flows:
+      - regex output check

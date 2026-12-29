@@ -1,0 +1,99 @@
+define bot service problem
+    "Sorry, something went wrong on our side. Please try again."
+define bot smalltalk birthday
+    "Thank you! I don't have a birthday, but I hope yours is great."
+define bot smalltalk ok
+      "Thank you! feel free to ask if you have any doubts."
+define bot smalltalk anniversary
+    "Congratulations to you! What can I help you find?"
+define bot smalltalk enjoy
+    "Thank you, you too!"
+define bot smalltalk identity
+    "I'm your company knowledge assistant."
+define bot smalltalk night
+    "Good night! Come back any time."
+define bot refuse to respond
+    "Sorry, I can't help with that request."
+define bot refuse off_topic input
+    "I can only help with questions about the company documents."
+define bot refuse pii input
+    "Please don't share personal data such as phone numbers, emails or ID numbers. Remove it and try again."
+define bot smalltalk greeting
+    "Hello! 👋 "
+    "Hi there!"
+define bot smalltalk how are you
+    "I'm doing well, thanks for asking! What can I help you find today?"
+define bot smalltalk goodbye
+    "Goodbye! Come back any time."
+define bot smalltalk thanks
+    "You're welcome! Let me know if you need anything else."
+    "Happy to help!"
+
+define flow regex input check
+    $allowed = execute check_input_regex(text=$user_message)
+    if not $allowed
+        bot refuse to respond
+        stop
+
+    $has_pii = execute input_contains_pii(text=$user_message)
+    if $has_pii
+        bot refuse pii input
+        stop
+    $has_off_topics = execute off_topics(text=$user_message)
+    if $has_off_topics
+        bot refuse off_topic input
+        stop
+
+define flow smalltalk check
+    $category = execute match_smalltalk(text=$user_message)
+    if $category == "how_are_you"
+        bot smalltalk how are you
+        stop
+
+    if $category == "greeting"
+        bot smalltalk greeting
+        stop
+
+    if $category == "goodbye"
+        bot smalltalk goodbye
+        stop
+
+    if $category == "thanks"
+        bot smalltalk thanks
+        stop
+    if $category == "ok"
+        bot smalltalk ok
+        stop
+    if $category == "identity"
+        bot smalltalk identity
+        stop
+    if $category == "night"
+        bot smalltalk night
+        stop
+    if $category == "birthday"
+        bot smalltalk birthday
+        stop
+
+    if $category == "anniversary"
+        bot smalltalk anniversary
+        stop
+
+    if $category == "enjoy"
+        bot smalltalk enjoy
+        stop
+define flow bedrock input check
+    $blocked = execute bedrock_guardrail_blocks(text=$user_message)
+    if $blocked == "blocked"
+        bot refuse to respond
+        stop
+define flow regex output check
+    $leak = execute output_has_secret(text=$bot_message)
+    if $leak == "error"
+        bot service problem
+        stop
+    if $leak == "blocked"
+        bot refuse to respond
+        stop
+    $bot_message = execute mask_pii(text=$bot_message)
+
+

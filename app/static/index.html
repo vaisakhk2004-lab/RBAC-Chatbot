@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Techno Hub</title>
+<style>
+  :root { color-scheme:light; --bg:#f3f4f8; --card:#fff; --text:#1b2033; --muted:#646b82; --line:#dfe2ec; --main:#4338ca; --on:#fff; --bar:#171a3a; --accent:#ffb547; }
+  @media (prefers-color-scheme:dark) { :root { color-scheme:dark; --bg:#0f1120; --card:#191c31; --text:#e9ebf7; --muted:#9aa1bd; --line:#2c3050; --main:#8b85ff; --on:#0f1120; --bar:#0a0c19; } }
+  * { box-sizing:border-box; }
+  html,body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.6 "Segoe UI",system-ui,sans-serif; }
+  [hidden] { display:none !important; }
+  input,button { font:inherit; border-radius:10px; }
+  input { width:100%; padding:12px 14px; border:1px solid var(--line); background:var(--card); color:var(--text); }
+  button { padding:12px 18px; border:0; background:var(--main); color:var(--on); font-weight:600; cursor:pointer; }
+  button:hover { filter:brightness(1.1); }
+  button:disabled { opacity:.5; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+
+  #loginView { min-height:100%; display:grid; grid-template-columns:1fr 1fr; }
+  .hero { background:linear-gradient(140deg,#171a3a,#4338ca); color:#fff; padding:64px; display:flex; flex-direction:column; justify-content:center; }
+  .hero h1 { font-size:40px; line-height:1.2; margin:0 0 16px; }
+  .hero b { color:var(--accent); }
+  #loginForm { width:min(340px,90%); margin:auto; display:grid; gap:12px; padding:32px 0; }
+
+  #appView { height:100%; display:flex; flex-direction:column; }
+  header { background:var(--bar); color:#fff; padding:12px 20px; display:flex; align-items:center; gap:12px; border-bottom:3px solid var(--accent); }
+  header strong { margin-right:auto; font-size:18px; }
+  header button { padding:6px 14px; background:transparent; color:#fff; border:1px solid #ffffff55; }
+  .layout { flex:1; min-height:0; display:grid; grid-template-columns:1fr; }
+  .chat { display:flex; flex-direction:column; min-height:0; }
+  #messages { flex:1; overflow:auto; padding:24px; }
+  .msg { max-width:720px; width:fit-content; margin:0 0 14px; padding:12px 16px; border-radius:16px; background:var(--card); border:1px solid var(--line); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .msg.you { margin-left:auto; background:var(--main); color:var(--on); border:0; }
+  .chip { display:inline-block; margin:8px 6px 0 0; padding:2px 10px; border-radius:20px; border:1px solid var(--line); color:var(--muted); font-size:13px; }
+  #askForm { display:flex; gap:10px; padding:16px 24px; background:var(--card); border-top:1px solid var(--line); }
+  .error { color:#e5484d; margin:0; min-height:1.6em; text-align:center; }
+  @media (max-width:760px) {
+    #loginView,.layout { grid-template-columns:1fr; }
+    .hero { padding:32px; } .hero h1 { font-size:28px; }
+  }
+</style>
+</head>
+<body>
+<div id="loginView">
+  <div class="hero">
+    <h1>Your company’s knowledge,<br><b>one question away.</b></h1>
+    <p>Answers come only from documents you are allowed to see.</p>
+  </div>
+  <form id="loginForm">
+    <h2>Sign in</h2>
+    <input id="userId" placeholder="User ID" aria-label="User ID" required>
+    <input id="password" type="password" placeholder="Password" aria-label="Password" required>
+    <button>Sign in</button>
+    <p class="error" id="loginError" role="alert"></p>
+  </form>
+</div>
+
+<div id="appView" hidden>
+  <header><strong>Technohub</strong><span id="who"></span><button id="logout">Sign out</button></header>
+  <div class="layout">
+    <div class="chat">
+      <div id="messages" aria-live="polite"></div>
+      <p class="error" id="chatError" role="alert"></p>
+      <form id="askForm">
+        <input id="question" placeholder="Ask a question…" aria-label="Question" autocomplete="off" required>
+        <button id="send">Send</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let token = null;
+
+  async function post(url, data) {
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = "Bearer " + token;
+    const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(data) });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      const message = body.detail || "Server error. Check the terminal.";
+      if (res.status === 401 && token) { showLogin(); $("loginError").textContent = message; }
+      throw new Error(message);
+    }
+    return res.json();
+  }
+
+  function add(text, type) {
+    const box = document.createElement("div");
+    box.className = "msg " + type;
+    box.textContent = text;
+    $("messages").appendChild(box);
+    box.scrollIntoView();
+    return box;
+  }
+
+  function showLogin() {
+    token = null;
+    $("messages").textContent = "";
+    $("appView").hidden = true;
+    $("loginView").hidden = false;
+  }
+
+  // Reads the department from the token, only to display it
+  function department() {
+    try {
+      const data = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+      return data.groups.filter(g => g !== "general").join(", ") || "general";
+    } catch { return ""; }
+  }
+
+  $("loginForm").onsubmit = async e => {
+    e.preventDefault();
+    $("loginError").textContent = "";
+    const user = $("userId").value.trim();
+    try {
+      token = (await post("/login", { user_id: user, password: $("password").value })).token;
+      $("password").value = "";
+      $("who").textContent = user + " · " + department();
+      $("loginView").hidden = true;
+      $("appView").hidden = false;
+      add("Hello! What would you like to know?", "bot");
+    } catch (err) { $("loginError").textContent = err.message; }
+  };
+
+  async function ask(question) {
+    if (!question || $("send").disabled) return;
+    $("chatError").textContent = "";
+    $("send").disabled = true;
+    add(question, "you");
+    const box = add("Searching your documents…", "bot");
+    try {
+      const reply = await post("/ask", { question });
+      box.textContent = reply.answer || "No answer.";
+      (reply.sources || []).forEach(s => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = `[${s.index}] ${s.title}`;
+        chip.title = s.text || "";
+        box.appendChild(chip);
+      });
+      box.scrollIntoView();
+    } catch (err) {
+      box.remove();
+      $("chatError").textContent = err.message;
+    }
+    $("send").disabled = false;
+  }
+
+  $("askForm").onsubmit = e => {
+    e.preventDefault();
+    const q = $("question").value.trim();
+    $("question").value = "";
+    ask(q);
+  };
+  $("logout").onclick = showLogin;
+</script>
+</body>
+</html>

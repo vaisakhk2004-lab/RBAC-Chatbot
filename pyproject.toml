@@ -1,0 +1,47 @@
+[project]
+name = "multi-model-rag"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Vaisakh", email = "vaisakhk2004@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "boto3>=1.45.0",
+    "dotenv>=0.9.9",
+    "fastapi>=0.168.1",
+    "glassflow-rius>=1.6.0",
+    "langchain>=1.7.0",
+    "langchain-aws>=1.10.4",
+    "langchain-community>=0.4.2",
+    "langgraph>=1.3.4",
+    "lxml>=6.2.1",
+    "nemoguardrails>=0.25.0",
+    "pgvector>=0.5.1",
+    "pillow>=13.0.0",
+    "pinecone>=11.0.0",
+    "psycopg[binary,pool]>=3.3.10",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "pyjwt>=2.15.1",
+    "pypdf>=7.4.0",
+    "python-docx>=1.2.0",
+    "python-dotenv>=1.2.4",
+    "python-pptx>=1.0.2",
+    "uvicorn[standard]>=0.57.0",
+]
+
+[project.scripts]
+multi-model-rag = "multi_model_rag:main"
+
+[build-system]
+requires = ["uv_build>=0.12.19,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
