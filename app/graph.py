@@ -7,6 +7,7 @@ from typing import TypedDict,Any
 from typing import Annotated
 from operator import add
 from app.guardrails.rails import guard_input,guard_output
+from app.re_ranking import re_rank
 import re
 class State(TypedDict,total=False):
     question: str
@@ -34,7 +35,8 @@ def retrieve(state:State):
                    for i, m in enumerate(passages)]
     else:
         hits = search(vector=vector, user=p.tenant, groups=p.groups).matches
-        passages = [m for m in hits if m.score > settings().MIN_SCORE]
+        candidates = [m for m in hits if m.score > settings().MIN_SCORE]
+        passages = re_rank(query, candidates, top_n=3)
         sources = [{'index': i + 1, 'title': m.title, 'text': m.chunk_text[:320]}
                    for i, m in enumerate(passages)]
     return {'passages':passages,'sources':sources}

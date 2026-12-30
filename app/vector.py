@@ -67,7 +67,7 @@ def upsert(vectors, user):
     return index().documents.upsert(namespace=name(user=user), documents=docs)
 
 @trace("search")
-def search(vector, user, groups, limit: int = 3):
+def search(vector, user, groups, limit: int = 5):
     acl = {"$or": [
         {"allowed_groups": {"$in": list(groups)}},
         {"user": {"$eq": user}},

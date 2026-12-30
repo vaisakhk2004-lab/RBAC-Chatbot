@@ -1,13 +1,12 @@
 
 import logging
 import os
-from app.aws import client
-from app.config import settings
+from pathlib import Path
 os.environ["NEMOGUARDRAILS_LLM_FRAMEWORK"] = "langchain"
 from nemoguardrails import RailsConfig, LLMRails
 from app.observability import trace
-CONFIG_DIR =r"C:\Users\VYSHAK\Downloads\Multi-Model-RAG\app\guardrails"
-config=RailsConfig.from_path(CONFIG_DIR)
+CONFIG_DIR = Path(__file__).resolve().parent
+config=RailsConfig.from_path(str(CONFIG_DIR))
 rails=LLMRails(config=config)
 log = logging.getLogger(__name__)
 
